@@ -1,0 +1,71 @@
+﻿<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <title>Loggar in… – 10PMC</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="callback-page">
+  <div class="callback-box">
+    <div class="spinner"></div>
+    <h2>Loggar in med Discord…</h2>
+    <p id="statusMsg">Hämtar din information…</p>
+  </div>
+
+  <script>
+    async function handleCallback() {
+      const statusMsg = document.getElementById('statusMsg');
+
+      // Implicit Grant skickar token i URL-fragmentet (#access_token=...)
+      const hash   = window.location.hash.substring(1);
+      const params = new URLSearchParams(hash);
+
+      const accessToken = params.get('access_token');
+      const tokenType   = params.get('token_type');
+      const error       = params.get('error');
+
+      if (error) {
+        statusMsg.textContent = 'Inloggning avbruten.';
+        setTimeout(() => window.location.href = 'index.html', 2000);
+        return;
+      }
+
+      if (!accessToken) {
+        statusMsg.textContent = 'Ingen token hittades. Försök igen.';
+        setTimeout(() => window.location.href = 'index.html', 2000);
+        return;
+      }
+
+      try {
+        statusMsg.textContent = 'Hämtar ditt Discord-konto…';
+
+        // Hämta användarinfo direkt från Discord
+        const userRes = await fetch('https://discord.com/api/users/@me', {
+          headers: { Authorization: `${tokenType} ${accessToken}` }
+        });
+
+        if (!userRes.ok) throw new Error('Kunde inte hämta användarinfo');
+        const user = await userRes.json();
+
+        // Spara i localStorage
+        localStorage.setItem('discord_user', JSON.stringify({
+          id:       user.id,
+          username: user.username,
+          avatar:   user.avatar,
+          topRole:  null  // roller kräver backend, visas inte i demo-läge
+        }));
+
+        statusMsg.textContent = `Välkommen, ${user.username}! Omdirigerar…`;
+        setTimeout(() => window.location.href = 'dashboard.html', 1000);
+
+      } catch (err) {
+        statusMsg.textContent = 'Något gick fel. Försök igen.';
+        console.error(err);
+        setTimeout(() => window.location.href = 'index.html', 2000);
+      }
+    }
+
+    handleCallback();
+  </script>
+</body>
+</html>

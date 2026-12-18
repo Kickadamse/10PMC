@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – 10PMC</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dashboard-page">
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span>10PMC</span>
+    </div>
+    <div class="nav-links">
+      <a href="index.html">Hem</a>
+    </div>
+    <div class="nav-auth">
+      <div class="user-chip" id="userChip" style="display:none">
+        <img src="" alt="Avatar" class="chip-avatar" id="chipAvatar" />
+        <div class="chip-info">
+          <span class="chip-name" id="chipName"></span>
+          <span class="chip-role" id="chipRole"></span>
+        </div>
+      </div>
+      <button class="btn-outline small" id="logoutBtn" style="display:none" onclick="logout()">Logga ut</button>
+    </div>
+  </nav>
+
+  <!-- DASHBOARD CONTENT -->
+  <main class="dashboard-main" id="dashboardMain" style="display:none">
+    <div class="container">
+      <div class="dash-header">
+        <img id="dashAvatar" src="" alt="Avatar" class="dash-avatar" />
+        <div>
+          <h1>Hej, <span id="dashName"></span>!</h1>
+          <p class="muted">Välkommen till din dashboard på 10PMC.</p>
+          <span class="staff-role" id="dashRoleBadge" style="margin-top:0.5rem; display:inline-block"></span>
+        </div>
+      </div>
+
+      <div class="dash-cards">
+        <div class="dash-card">
+          <div class="dash-card-icon">🎮</div>
+          <h3>Serverinfo</h3>
+          <p>IP: <code>sveasmp.modrinth.gg</code></p>
+          <p>Version: <code>26.3</code></p>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-icon">📋</div>
+          <h3>Ditt konto</h3>
+          <p id="dashTag">Discord: –</p>
+          <p id="dashId">ID: –</p>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-icon">📦</div>
+          <h3>Våra Packs</h3>
+          <p style="margin-bottom:1rem;">Ladda ner våra resurspaket för servern.</p>
+          <a href="Tool Pack-20261217T145225Z-1-001.zip" download="Tool Pack.zip" class="btn-primary" style="font-size:0.85rem; padding:0.5rem 1rem;">
+            ⬇️ Tool Pack
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Inte inloggad -->
+  <div class="not-logged-in" id="notLoggedIn" style="display:none">
+    <div class="container center">
+      <h2>Du är inte inloggad</h2>
+      <p>Du måste logga in med Discord för att se din dashboard.</p>
+      <button class="btn-primary" onclick="loginWithDiscord()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.054a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/>
+        </svg>
+        Logga in med Discord
+      </button>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const user = getUser();
+
+      if (!user) {
+        document.getElementById('notLoggedIn').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('dashboardMain').style.display = 'block';
+
+      const avatarUrl = getAvatarUrl(user);
+
+      // Header
+      document.getElementById('dashAvatar').src       = avatarUrl;
+      document.getElementById('dashName').textContent = user.username;
+      document.getElementById('dashTag').textContent  = `Discord: ${user.username}`;
+      document.getElementById('dashId').textContent   = `ID: ${user.id}`;
+
+      // Roll-badge i headern
+      if (user.topRole) {
+        const badge = document.getElementById('dashRoleBadge');
+        badge.textContent   = user.topRole.name;
+        badge.style.color   = user.topRole.color || 'var(--muted)';
+        badge.style.background = user.topRole.color
+          ? `${user.topRole.color}22`
+          : 'var(--surface2)';
+        badge.style.padding    = '0.2rem 0.7rem';
+        badge.style.borderRadius = '20px';
+        badge.style.fontSize   = '0.8rem';
+        badge.style.fontWeight = '700';
+      }
+
+      // Navbar chip (auth.js hanterar detta, men säkerhetskopia här)
+      const chipAvatar = document.getElementById('chipAvatar');
+      const chipName   = document.getElementById('chipName');
+      const chipRole   = document.getElementById('chipRole');
+      const userChip   = document.getElementById('userChip');
+      const logoutBtn  = document.getElementById('logoutBtn');
+
+      if (chipAvatar) chipAvatar.src = avatarUrl;
+      if (chipName)   chipName.textContent = user.username;
+      if (chipRole && user.topRole) {
+        chipRole.textContent = user.topRole.name;
+        chipRole.style.color = user.topRole.color || 'var(--muted)';
+      }
+      if (userChip)  userChip.style.display  = 'flex';
+      if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+    });
+  </script>
+</body>
+</html>
